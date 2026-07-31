@@ -204,15 +204,6 @@ export default function App() {
             <div className="flex items-center justify-between w-full text-xs px-2">
               <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">SPONSOR</span>
               <span className="text-slate-300 font-medium truncate mx-2">🔥 প্রতিদিন ফ্রি স্পিন করে ৫০০০ টাকা পর্যন্ত জিতুন!</span>
-              <a
-                href={adConfig.directLinkUrl || '#'}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[10px] bg-amber-500 text-slate-950 font-bold px-2 py-1 rounded-lg shrink-0 flex items-center gap-0.5"
-              >
-                <span>দেখুন</span>
-                <ExternalLink size={10} />
-              </a>
             </div>
           )}
         </div>

@@ -77,11 +77,6 @@ export const sendViralNotification = (
       event.preventDefault();
       window.focus();
       notification.close();
-
-      // Open Direct Link in new tab if provided
-      if (directLinkUrl) {
-        window.open(directLinkUrl, '_blank');
-      }
     };
 
     return true;

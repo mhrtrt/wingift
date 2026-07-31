@@ -88,11 +88,6 @@ export const NotificationManager: React.FC<NotificationManagerProps> = ({ adConf
   const handleToastClick = () => {
     soundFx.playTick();
     setActiveToast(null);
-
-    // Open Direct Link
-    if (adConfig.directLinkUrl) {
-      window.open(adConfig.directLinkUrl, '_blank');
-    }
   };
 
   return (
