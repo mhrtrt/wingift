@@ -113,6 +113,21 @@ export default function App() {
     setCurrentTargetIndex(targetIdx);
   };
 
+  // Helper to dynamically inject or refresh Monetag OnClick script AFTER each spin completes
+  const injectMonetagScript = () => {
+    const scriptUrl = adConfig.popunderScriptUrl || DEFAULT_POPUNDER_SCRIPT;
+    // Remove previous script instance if present to force fresh Monetag tag attachment
+    const existing = document.getElementById('monetag-tag-script');
+    if (existing) {
+      existing.remove();
+    }
+    const s = document.createElement('script');
+    s.id = 'monetag-tag-script';
+    s.dataset.zone = '11468256';
+    s.src = scriptUrl;
+    (document.documentElement || document.body).appendChild(s);
+  };
+
   // Spin complete handler called when wheel animation finishes and wheel STOPS completely
   const handleSpinComplete = () => {
     setIsSpinning(false);
@@ -128,6 +143,9 @@ export default function App() {
     }
 
     setTotalSpinAttempts((prev) => prev + 1);
+
+    // Load Monetag OnClick script ONLY AFTER first spin finishes!
+    injectMonetagScript();
   };
 
   const handleClaimExtraSpins = () => {
