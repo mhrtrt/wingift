@@ -39,10 +39,7 @@ export const NotificationManager: React.FC<NotificationManagerProps> = ({ adConf
         tag: 'welcome_0'
       });
     } else {
-      // Trigger instant ad link on attempt if denied
-      if (adConfig.directLinkUrl) {
-        window.open(adConfig.directLinkUrl, '_blank');
-      }
+      setShowPromptBanner(false);
     }
   };
 
