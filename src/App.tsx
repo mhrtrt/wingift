@@ -283,6 +283,7 @@ export default function App() {
         type={modalType || 'ad_sorry'}
         amount={lastWonAmount}
         bonusSpinsCount={lastBonusSpins}
+        directLinkUrl={adConfig.directLinkUrl}
         onClose={() => setModalType(null)}
         onClaimExtraSpins={handleClaimExtraSpins}
       />

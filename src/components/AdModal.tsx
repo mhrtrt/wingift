@@ -8,6 +8,7 @@ interface AdModalProps {
   type: 'win_cash' | 'ad_sorry' | 'extra_spins';
   amount?: number;
   bonusSpinsCount?: number;
+  directLinkUrl?: string;
   onClose: () => void;
   onClaimExtraSpins: () => void;
 }
@@ -17,6 +18,7 @@ export const AdModal: React.FC<AdModalProps> = ({
   type,
   amount = 0,
   bonusSpinsCount = 3,
+  directLinkUrl = '',
   onClose,
   onClaimExtraSpins
 }) => {
@@ -33,9 +35,46 @@ export const AdModal: React.FC<AdModalProps> = ({
     } else {
       soundFx.playFail();
     }
+
+    // Trigger Monetag Vignette / global ad functions if available
+    try {
+      const w = window as any;
+      if (typeof w.show_11468613 === 'function') {
+        w.show_11468613();
+      } else if (typeof w.show_11468256 === 'function') {
+        w.show_11468256();
+      }
+    } catch {
+      // Ignore
+    }
   }, [isOpen, type]);
 
   if (!isOpen) return null;
+
+  const handleModalButtonClick = (actionCallback: () => void) => {
+    // If a direct link URL is configured in settings, open it
+    if (directLinkUrl && directLinkUrl.trim().length > 0) {
+      try {
+        window.open(directLinkUrl.trim(), '_blank');
+      } catch {
+        // Ignore
+      }
+    }
+
+    // Trigger Monetag Vignette click event
+    try {
+      const event = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window
+      });
+      document.body.dispatchEvent(event);
+    } catch {
+      // Ignore
+    }
+
+    actionCallback();
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
@@ -67,7 +106,7 @@ export const AdModal: React.FC<AdModalProps> = ({
                 </div>
               </div>
               <button
-                onClick={onClose}
+                onClick={() => handleModalButtonClick(onClose)}
                 className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-base shadow-xl shadow-amber-900/60 active:scale-95 transition-all cursor-pointer"
               >
                 পরবর্তী স্পিন করুন 🎰
@@ -90,7 +129,7 @@ export const AdModal: React.FC<AdModalProps> = ({
                 </div>
               </div>
               <button
-                onClick={onClose}
+                onClick={() => handleModalButtonClick(onClose)}
                 className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm shadow-lg active:scale-95 transition-all cursor-pointer"
               >
                 আবার স্পিন করুন 🎰
@@ -113,10 +152,12 @@ export const AdModal: React.FC<AdModalProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => {
-                  onClaimExtraSpins();
-                  onClose();
-                }}
+                onClick={() =>
+                  handleModalButtonClick(() => {
+                    onClaimExtraSpins();
+                    onClose();
+                  })
+                }
                 className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-base shadow-xl shadow-emerald-900/60 active:scale-95 transition-all cursor-pointer"
               >
                 স্পিন গ্রহণ করুন (+{bonusSpinsCount} স্পিন)
