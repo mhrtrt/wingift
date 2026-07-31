@@ -15,6 +15,8 @@ export interface AdConfig {
   bannerScriptCode: string;
   autoOpenTab: boolean;
   simulatedAdSeconds: number;
+  pushNotificationsEnabled?: boolean;
+  pushNotificationIntervalMinutes?: number;
 }
 
 export interface FakeWinner {

@@ -5,6 +5,7 @@ import { AdModal } from './components/AdModal';
 import { AdSettingsModal } from './components/AdSettingsModal';
 import { GithubDeployGuideModal } from './components/GithubDeployGuideModal';
 import { LiveWinnersTicker } from './components/LiveWinnersTicker';
+import { NotificationManager } from './components/NotificationManager';
 import { WHEEL_SEGMENTS } from './data/wheelSegments';
 import { AdConfig } from './types';
 import { soundFx } from './utils/audio';
@@ -146,6 +147,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-between font-sans selection:bg-amber-500 selection:text-slate-950 overflow-x-hidden">
       
+      {/* Auto Ad Notification Manager */}
+      <NotificationManager adConfig={adConfig} />
+
       {/* Mobile-First Constrained Wrapper */}
       <div className="w-full max-w-md mx-auto min-h-screen flex flex-col justify-between px-3 py-3 sm:px-4">
         

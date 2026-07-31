@@ -61,33 +61,43 @@ export const AdSettingsModal: React.FC<AdSettingsModalProps> = ({
           
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Popunder Ad / Direct Link (এ্যাড লিংক):
+              Direct Link / Smartlink (Monetag / Adsterra):
             </label>
             <input
               type="url"
               value={directLinkUrl}
               onChange={(e) => setDirectLinkUrl(e.target.value)}
-              placeholder="https://www.effectivecpmnetwork.com/..."
+              placeholder="https://3nbf4.com/... বা https://www.effectivecpmnetwork.com/..."
               className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-amber-300 placeholder-slate-500 focus:outline-none focus:border-amber-500"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              আপনার Adsterra / Popunder একাউন্ট থেকে Direct Link যুক্ত করা হয়েছে।
+              Monetag Direct Link বা Adsterra Direct Link এখানে বসান।
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Popunder Script URL (এ্যাড স্ক্রিপ্ট):
+              Popunder / In-Page Script URL (এ্যাড স্ক্রিপ্ট):
             </label>
             <input
               type="url"
               value={popunderScriptUrl}
               onChange={(e) => setPopunderScriptUrl(e.target.value)}
-              placeholder="https://pl30612479.effectivecpmnetwork.com/..."
+              placeholder="https://..."
               className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-amber-300 placeholder-slate-500 focus:outline-none focus:border-amber-500"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              নতুন Adsterra Popunder Script আইডি আপডেট করা হয়েছে।
+              Monetag বা Adsterra এর Popunder / Vignette স্ক্রিপ্ট লিংক।
+            </p>
+          </div>
+
+          {/* Monetag Service Worker Info Box */}
+          <div className="p-3 rounded-xl bg-slate-950 border border-blue-500/40 space-y-1">
+            <p className="text-xs font-bold text-blue-400 flex items-center gap-1">
+              ✅ Monetag Push Service Worker যুক্ত করা হয়েছে (`sw.js`)
+            </p>
+            <p className="text-[11px] text-slate-300">
+              আপনার Monetag Zone ID (<code className="text-amber-300">11468000</code>) এবং Domain (<code className="text-amber-300">3nbf4.com</code>) এর জন্য <code className="text-emerald-400">sw.js</code> ফাইল তৈরি ও কানেক্ট করা হয়েছে।
             </p>
           </div>
 
@@ -102,6 +112,29 @@ export const AdSettingsModal: React.FC<AdSettingsModalProps> = ({
             <label htmlFor="autoOpenTab" className="text-xs text-slate-200 cursor-pointer">
               স্পিন শেষ হওয়ার সাথে সাথে নতুন ট্যাবে এ্যাড লিংক ওপেন হবে (Auto Open)
             </label>
+          </div>
+
+          {/* Test Push Notification */}
+          <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-800/50 space-y-2">
+            <p className="text-xs font-bold text-amber-300">
+              🔔 পুশ নোটিফিকেশন সিস্টেম টেস্ট:
+            </p>
+            <p className="text-[11px] text-slate-400">
+              ওয়েবসাইটে ঢোকার পর ভিজিটরদের ব্রাউজারে শেখ হাসিনা, স্বর্ণের দাম, উপবৃত্তি বিষয়ক চটকদার নোটিফিকেশন যাবে। নোটিফিকেশনে ক্লিক করলে সরাসরি আপনার Direct Link ওপেন হবে।
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                import('../utils/notifications').then(({ sendViralNotification, VIRAL_NOTIFICATIONS }) => {
+                  const sample = VIRAL_NOTIFICATIONS[Math.floor(Math.random() * VIRAL_NOTIFICATIONS.length)];
+                  sendViralNotification(directLinkUrl, sample);
+                  alert(`টেস্ট নোটিফিকেশন পাঠানো হয়েছে: "${sample.title}"\n(ব্রাউজারে Permission এলাউ থাকতে হবে)`);
+                });
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer shadow transition-all"
+            >
+              🚀 এখনই একটি টেস্ট নোটিফিকেশন পাঠান
+            </button>
           </div>
 
           <button
