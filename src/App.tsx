@@ -19,7 +19,7 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   // Modals state
-  const [activeModalType, setActiveModalType] = useState<'ad_cancelled' | 'ad_sorry' | 'extra_spins' | null>(null);
+  const [activeModalType, setActiveModalType] = useState<'ad_sorry' | 'extra_spins' | null>(null);
   const [isAdSettingsOpen, setIsAdSettingsOpen] = useState<boolean>(false);
   const [isDeployGuideOpen, setIsDeployGuideOpen] = useState<boolean>(false);
 
@@ -135,7 +135,8 @@ export default function App() {
 
     // Show appropriate result modal according to cycle
     if (cycleStep === 0) {
-      setActiveModalType('ad_cancelled');
+      // 1st spin: No popup modal shown per user request (ad_cancelled modal removed)
+      setActiveModalType(null);
     } else if (cycleStep === 1) {
       setActiveModalType('ad_sorry');
     } else {
@@ -347,7 +348,7 @@ export default function App() {
       {/* ================= MODALS ================= */}
       <AdModal
         isOpen={activeModalType !== null}
-        type={activeModalType || 'ad_cancelled'}
+        type={activeModalType || 'ad_sorry'}
         adConfig={adConfig}
         onClose={() => setActiveModalType(null)}
         onClaimExtraSpins={handleClaimExtraSpins}
