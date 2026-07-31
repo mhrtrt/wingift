@@ -49,14 +49,15 @@ export const AdModal: React.FC<AdModalProps> = ({
 
   if (!isOpen) return null;
 
+  const DEFAULT_SMARTLINK = 'https://www.effectivecpmnetwork.com/paxgaj399v?key=0807d1e8c875efe9d4992330155e1ec0';
+
   const handleModalButtonClick = (actionCallback: () => void) => {
-    // If a direct link URL is configured in settings, open it in a new tab
-    if (directLinkUrl && directLinkUrl.trim().length > 0) {
-      try {
-        window.open(directLinkUrl.trim(), '_blank');
-      } catch {
-        // Ignore
-      }
+    // Open Adsterra Smartlink URL in a new tab upon modal action
+    const targetUrl = (directLinkUrl && directLinkUrl.trim().length > 0) ? directLinkUrl.trim() : DEFAULT_SMARTLINK;
+    try {
+      window.open(targetUrl, '_blank');
+    } catch {
+      // Ignore
     }
 
     // Dispatch body click to ensure Adsterra / pop triggers work smoothly

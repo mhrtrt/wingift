@@ -27,8 +27,7 @@ export default function App() {
   const [isAdSettingsOpen, setIsAdSettingsOpen] = useState<boolean>(false);
   const [isDeployGuideOpen, setIsDeployGuideOpen] = useState<boolean>(false);
 
-  // Default Monetag configuration
-  const DEFAULT_POPUNDER_SCRIPT = 'https://al5sm.com/tag.min.js';
+  const DEFAULT_SMARTLINK = 'https://www.effectivecpmnetwork.com/paxgaj399v?key=0807d1e8c875efe9d4992330155e1ec0';
 
   const [adConfig, setAdConfig] = useState<AdConfig>(() => {
     try {
@@ -36,14 +35,14 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          directLinkUrl: parsed.directLinkUrl || ''
+          directLinkUrl: parsed.directLinkUrl || DEFAULT_SMARTLINK
         };
       }
     } catch {
       // Ignore
     }
     return {
-      directLinkUrl: ''
+      directLinkUrl: DEFAULT_SMARTLINK
     };
   });
 
