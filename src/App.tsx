@@ -23,14 +23,14 @@ export default function App() {
   const [isAdSettingsOpen, setIsAdSettingsOpen] = useState<boolean>(false);
   const [isDeployGuideOpen, setIsDeployGuideOpen] = useState<boolean>(false);
 
-  // Default Adsterra Links & Scripts provided by user
+  // Default Monetag OnClick / Popunder Links & Scripts
   const DEFAULT_DIRECT_LINK = 'https://www.effectivecpmnetwork.com/e06ik1jq62?key=9ec10d474e5bd7ac9e44964c47789d78';
-  const DEFAULT_POPUNDER_SCRIPT = 'https://pl30612479.effectivecpmnetwork.com/75/82/44/758244bf11cd5822929e777465a294fc.js';
+  const DEFAULT_POPUNDER_SCRIPT = 'https://al5sm.com/tag.min.js';
 
-  // Adsterra Configuration with localStorage support
+  // Monetag & Ad Configuration with localStorage support
   const [adConfig, setAdConfig] = useState<AdConfig>(() => {
     try {
-      const saved = localStorage.getItem('adsterra_config');
+      const saved = localStorage.getItem('monetag_config') || localStorage.getItem('adsterra_config');
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
@@ -56,7 +56,7 @@ export default function App() {
   const handleSaveAdConfig = (newConfig: AdConfig) => {
     setAdConfig(newConfig);
     try {
-      localStorage.setItem('adsterra_config', JSON.stringify(newConfig));
+      localStorage.setItem('monetag_config', JSON.stringify(newConfig));
     } catch {
       // Ignore error
     }
