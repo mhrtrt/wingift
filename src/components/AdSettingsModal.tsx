@@ -61,17 +61,17 @@ export const AdSettingsModal: React.FC<AdSettingsModalProps> = ({
           
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Direct Link / Smartlink (Monetag / Adsterra):
+              Adsterra / Monetag Direct Link (স্মার্টলিংক URL):
             </label>
             <input
               type="url"
               value={directLinkUrl}
               onChange={(e) => setDirectLinkUrl(e.target.value)}
-              placeholder="https://3nbf4.com/... বা https://www.effectivecpmnetwork.com/..."
+              placeholder="https://pl30621172.effectivecpmnetwork.com/... বা Direct Link"
               className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-amber-300 placeholder-slate-500 focus:outline-none focus:border-amber-500"
             />
             <p className="text-[11px] text-slate-400 mt-1">
-              Monetag Direct Link বা Adsterra Direct Link এখানে বসান।
+              Adsterra Direct Link অথবা Monetag Direct Link এখানে বসাতে পারেন।
             </p>
           </div>
 

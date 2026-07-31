@@ -36,13 +36,11 @@ export const AdModal: React.FC<AdModalProps> = ({
       soundFx.playFail();
     }
 
-    // Trigger Monetag Vignette / global ad functions if available
+    // Trigger Adsterra / global ad functions if present
     try {
       const w = window as any;
-      if (typeof w.show_11468613 === 'function') {
-        w.show_11468613();
-      } else if (typeof w.show_11468256 === 'function') {
-        w.show_11468256();
+      if (typeof w.show_socialbar === 'function') {
+        w.show_socialbar();
       }
     } catch {
       // Ignore
@@ -52,7 +50,7 @@ export const AdModal: React.FC<AdModalProps> = ({
   if (!isOpen) return null;
 
   const handleModalButtonClick = (actionCallback: () => void) => {
-    // If a direct link URL is configured in settings, open it
+    // If a direct link URL is configured in settings, open it in a new tab
     if (directLinkUrl && directLinkUrl.trim().length > 0) {
       try {
         window.open(directLinkUrl.trim(), '_blank');
@@ -61,7 +59,7 @@ export const AdModal: React.FC<AdModalProps> = ({
       }
     }
 
-    // Trigger Monetag Vignette click event
+    // Dispatch body click to ensure Adsterra / pop triggers work smoothly
     try {
       const event = new MouseEvent('click', {
         bubbles: true,
