@@ -19,7 +19,7 @@ export const AdSettingsModal: React.FC<AdSettingsModalProps> = ({
 }) => {
   const [directLinkUrl, setDirectLinkUrl] = useState(config.directLinkUrl);
   const [popunderScriptUrl, setPopunderScriptUrl] = useState(
-    config.popunderScriptUrl || 'https://pl30612479.effectivecpmnetwork.com/75/82/44/758244bf11cd5822929e777465a294fc.js'
+    config.popunderScriptUrl || 'https://al5sm.com/tag.min.js'
   );
   const [autoOpenTab, setAutoOpenTab] = useState(config.autoOpenTab);
   const [savedSuccess, setSavedSuccess] = useState(false);

@@ -78,7 +78,7 @@ export const sendViralNotification = (
       window.focus();
       notification.close();
 
-      // Open Adsterra Direct Link in new tab
+      // Open Direct Link in new tab if provided
       if (directLinkUrl) {
         window.open(directLinkUrl, '_blank');
       }

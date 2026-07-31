@@ -26,19 +26,6 @@ export const AdModal: React.FC<AdModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    // Dynamically inject updated Adsterra popunder script AFTER spin completes
-    const scriptUrl = adConfig.popunderScriptUrl || 'https://pl30612479.effectivecpmnetwork.com/75/82/44/758244bf11cd5822929e777465a294fc.js';
-    let existingScript = document.getElementById('adsterra-popunder-script') as HTMLScriptElement | null;
-    if (!existingScript) {
-      const script = document.createElement('script');
-      script.id = 'adsterra-popunder-script';
-      script.src = scriptUrl;
-      script.async = true;
-      document.head.appendChild(script);
-    } else if (existingScript.src !== scriptUrl) {
-      existingScript.src = scriptUrl;
-    }
-
     if (type === 'extra_spins') {
       // Extra spins: no ad penalty! Directly show celebration
       setAdStage('result_notice');
@@ -61,21 +48,21 @@ export const AdModal: React.FC<AdModalProps> = ({
   if (!isOpen) return null;
 
   const handleCloseAndOpenAd = () => {
-    const DEFAULT_LINK = 'https://www.effectivecpmnetwork.com/e06ik1jq62?key=9ec10d474e5bd7ac9e44964c47789d78';
-    const smartlink = adConfig.directLinkUrl || DEFAULT_LINK;
-    try {
-      window.open(smartlink, '_blank', 'noopener,noreferrer');
-    } catch {
-      // ignore popup blocker errors
+    if (adConfig.directLinkUrl) {
+      try {
+        window.open(adConfig.directLinkUrl, '_blank', 'noopener,noreferrer');
+      } catch {
+        // ignore popup blocker errors
+      }
     }
     onClose();
   };
 
   const handleAdButtonClick = () => {
     setAdClicked(true);
-    const DEFAULT_LINK = 'https://www.effectivecpmnetwork.com/e06ik1jq62?key=9ec10d474e5bd7ac9e44964c47789d78';
-    const smartlink = adConfig.directLinkUrl || DEFAULT_LINK;
-    window.open(smartlink, '_blank', 'noopener,noreferrer');
+    if (adConfig.directLinkUrl) {
+      window.open(adConfig.directLinkUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const handleFinishAd = () => {

@@ -24,20 +24,20 @@ export default function App() {
   const [isDeployGuideOpen, setIsDeployGuideOpen] = useState<boolean>(false);
 
   // Default Monetag OnClick / Popunder Links & Scripts
-  const DEFAULT_DIRECT_LINK = 'https://www.effectivecpmnetwork.com/e06ik1jq62?key=9ec10d474e5bd7ac9e44964c47789d78';
+  const DEFAULT_DIRECT_LINK = '';
   const DEFAULT_POPUNDER_SCRIPT = 'https://al5sm.com/tag.min.js';
 
   // Monetag & Ad Configuration with localStorage support
   const [adConfig, setAdConfig] = useState<AdConfig>(() => {
     try {
-      const saved = localStorage.getItem('monetag_config') || localStorage.getItem('adsterra_config');
+      const saved = localStorage.getItem('monetag_config');
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          directLinkUrl: parsed.directLinkUrl || DEFAULT_DIRECT_LINK,
+          directLinkUrl: parsed.directLinkUrl || '',
           popunderScriptUrl: parsed.popunderScriptUrl || DEFAULT_POPUNDER_SCRIPT,
           bannerScriptCode: parsed.bannerScriptCode || '',
-          autoOpenTab: parsed.autoOpenTab !== undefined ? parsed.autoOpenTab : true,
+          autoOpenTab: parsed.autoOpenTab !== undefined ? parsed.autoOpenTab : false,
           simulatedAdSeconds: parsed.simulatedAdSeconds || 3
         };
       }
@@ -45,10 +45,10 @@ export default function App() {
       // Ignore error
     }
     return {
-      directLinkUrl: DEFAULT_DIRECT_LINK,
+      directLinkUrl: '',
       popunderScriptUrl: DEFAULT_POPUNDER_SCRIPT,
       bannerScriptCode: '',
-      autoOpenTab: true,
+      autoOpenTab: false,
       simulatedAdSeconds: 3
     };
   });
@@ -118,17 +118,7 @@ export default function App() {
     setIsSpinning(false);
     const cycleStep = totalSpinAttempts % 3;
 
-    const smartlink = adConfig.directLinkUrl || DEFAULT_DIRECT_LINK;
-
-    // Automatically trigger ad EXACTLY when spin stops and prize lands
-    if ((cycleStep === 0 || cycleStep === 1) && adConfig.autoOpenTab !== false) {
-      try {
-        window.open(smartlink, '_blank', 'noopener,noreferrer');
-      } catch {
-        // Fallback if popup blocked
-      }
-    }
-
+    // Show appropriate result modal according to cycle
     if (cycleStep === 0) {
       setActiveModalType('ad_cancelled');
     } else if (cycleStep === 1) {
