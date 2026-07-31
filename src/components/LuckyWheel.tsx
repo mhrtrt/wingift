@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Headphones, Smartphone, Refrigerator, Zap, Frown, Gift, Sparkles } from 'lucide-react';
+import { Gift, Frown, Sparkles, Coins } from 'lucide-react';
 import { WheelSegment } from '../types';
 import { soundFx } from '../utils/audio';
 
@@ -40,7 +40,7 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
       soundFx.playTick();
       tickCount++;
       if (tickCount < maxTicks && isSpinning) {
-        delay += tickCount * 3.5; // Exponential slowdown effect
+        delay += tickCount * 3.5; // Exponential slowdown
         intervalId = setTimeout(playNextTick, delay);
       }
     };
@@ -50,17 +50,14 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
     return () => clearTimeout(intervalId);
   }, [isSpinning]);
 
-  // Handle spin execution when targetIndex changes
+  // Handle spin rotation when targetIndex is set
   useEffect(() => {
     if (isSpinning && targetIndex !== null && wheelRef.current) {
-      // Calculate final rotation so target segment lands under 12 o'clock needle
+      // Calculate rotation so target segment lands under needle at 12 o'clock
       const centerAngle = targetIndex * segmentAngle + segmentAngle / 2;
       const targetDeg = 360 - centerAngle;
       
-      // Add 6 full 360-degree rotations for maximum excitement
       const extraSpins = 6 * 360;
-      
-      // Calculate total cumulative rotation so it always spins forward
       const currentMod = currentRotationRef.current % 360;
       const neededDelta = (targetDeg - currentMod + 360) % 360;
       const finalRotation = currentRotationRef.current + extraSpins + neededDelta;
@@ -78,7 +75,6 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
     }
   }, [isSpinning, targetIndex, segmentAngle, onSpinComplete]);
 
-  // Helper to draw SVG pie slices
   const getSlicePath = (index: number) => {
     const startAngle = (index * segmentAngle - 90) * (Math.PI / 180);
     const endAngle = ((index + 1) * segmentAngle - 90) * (Math.PI / 180);
@@ -95,52 +91,32 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
   };
 
   const renderSegmentIcon = (seg: WheelSegment) => {
-    if (seg.imageUrl) {
-      return (
-        <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-yellow-300/80 overflow-hidden bg-slate-950 shadow-md flex items-center justify-center">
-          <img src={seg.imageUrl} alt={seg.label} className="w-full h-full object-cover" />
-        </div>
-      );
-    }
     const size = 20;
-    switch (seg.iconName) {
-      case 'airpods':
-        return <Headphones size={size} className="text-amber-200 drop-shadow" />;
-      case 'phone':
-        return <Smartphone size={size} className="text-blue-200 drop-shadow" />;
-      case 'fridge':
-        return <Refrigerator size={size} className="text-red-100 drop-shadow" />;
-      case 'blender':
-        return <Zap size={size} className="text-purple-200 drop-shadow" />;
-      case 'sorry':
-        return <Frown size={size} className="text-slate-300 drop-shadow" />;
-      case 'spins':
-        return <Gift size={size} className="text-emerald-200 drop-shadow" />;
-      default:
-        return <Sparkles size={size} className="text-yellow-300" />;
+    if (seg.type === 'cash') {
+      return <Coins size={size} className="text-amber-200 drop-shadow animate-pulse" />;
+    } else if (seg.type === 'bonus_spins') {
+      return <Gift size={size} className="text-emerald-200 drop-shadow" />;
+    } else {
+      return <Frown size={size} className="text-slate-300 drop-shadow" />;
     }
   };
 
-  // Generate outer LED bulbs
   const bulbCount = 20;
   const bulbs = Array.from({ length: bulbCount });
 
   return (
     <div className="relative w-full max-w-[340px] xs:max-w-[380px] sm:max-w-[420px] aspect-square mx-auto my-2 flex items-center justify-center select-none">
-      
       {/* Outer Glowing Decorative Aura */}
       <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-500/20 via-yellow-500/10 to-red-500/20 blur-xl animate-pulse" />
 
-      {/* Wheel Container Frame */}
+      {/* Wheel Frame */}
       <div className="relative w-full h-full p-3 rounded-full bg-gradient-to-b from-yellow-600 via-amber-500 to-amber-700 shadow-2xl shadow-amber-900/60 border-4 border-yellow-300">
-        
-        {/* Inner Casino Rim with LED Lights */}
         <div className="relative w-full h-full rounded-full bg-slate-900 overflow-hidden shadow-inner border-4 border-amber-900">
           
-          {/* Flashing Outer LED Bulbs */}
+          {/* Flashing LED Bulbs */}
           {bulbs.map((_, i) => {
             const angle = (i * (360 / bulbCount)) * (Math.PI / 180);
-            const r = 46.5; // percentage radius
+            const r = 46.5;
             const left = 50 + r * Math.cos(angle);
             const top = 50 + r * Math.sin(angle);
             const isEven = i % 2 === 0;
@@ -160,20 +136,18 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
             );
           })}
 
-          {/* Rotating SVG Wheel Canvas */}
+          {/* Wheel Canvas */}
           <svg viewBox="0 0 400 400" className="w-full h-full overflow-visible">
             <g ref={wheelRef} style={{ transformOrigin: '200px 200px' }}>
               {segments.map((seg, i) => {
                 const angle = i * segmentAngle + segmentAngle / 2;
                 const rad = (angle - 90) * (Math.PI / 180);
-                // Center offset for text and icon placement inside slice
                 const textRadius = 120;
                 const textX = 200 + textRadius * Math.cos(rad);
                 const textY = 200 + textRadius * Math.sin(rad);
 
                 return (
                   <g key={seg.id || i}>
-                    {/* Slice Path */}
                     <path
                       d={getSlicePath(i)}
                       fill={seg.bgColor}
@@ -181,7 +155,6 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
                       strokeWidth="2.5"
                     />
                     
-                    {/* Separator Divider Glow Line */}
                     <line
                       x1="200"
                       y1="200"
@@ -192,7 +165,6 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
                       strokeOpacity="0.6"
                     />
 
-                    {/* Rotated Segment Content (Text + Icon) */}
                     <g transform={`translate(${textX}, ${textY}) rotate(${angle + 90})`}>
                       <foreignObject x="-45" y="-32" width="90" height="64">
                         <div className="flex flex-col items-center justify-center h-full text-center px-0.5">
@@ -200,7 +172,7 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
                             {renderSegmentIcon(seg)}
                           </div>
                           <span
-                            className="font-bold text-[11px] sm:text-[13px] leading-tight drop-shadow-md tracking-tight truncate max-w-full"
+                            className="font-extrabold text-[12px] sm:text-[14px] leading-tight drop-shadow-md tracking-tight truncate max-w-full"
                             style={{ color: seg.textColor }}
                           >
                             {seg.label}
@@ -236,7 +208,6 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
               }`}
               id="spin-button"
             >
-              {/* Button Outer Ring Glow */}
               <div className="absolute inset-0 rounded-full border-2 border-amber-200/50 pointer-events-none" />
               
               <span className="text-base sm:text-lg font-extrabold tracking-wider drop-shadow-md">
@@ -251,16 +222,13 @@ export const LuckyWheel: React.FC<LuckyWheelProps> = ({
         </div>
       </div>
 
-      {/* Top Metallic Pointer Needle (Points directly down onto top segment at 12 o'clock) */}
+      {/* Top Needle */}
       <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none filter drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
-        {/* Needle Top Cap */}
         <div className="w-8 h-8 rounded-full bg-gradient-to-b from-yellow-200 via-amber-400 to-yellow-600 border-2 border-yellow-100 flex items-center justify-center shadow-lg">
           <div className="w-3 h-3 rounded-full bg-red-600 border border-yellow-200 shadow-inner" />
         </div>
-        {/* Downward Needle Tip */}
         <div className="w-0 h-0 -mt-2.5 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-yellow-400 filter drop-shadow" />
       </div>
-
     </div>
   );
 };

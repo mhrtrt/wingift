@@ -1,55 +1,49 @@
 import React, { useState, useEffect } from 'react';
-import { Volume2, VolumeX, HelpCircle, Gift, Trophy, Sparkles, ExternalLink, ShieldCheck, Flame } from 'lucide-react';
+import { Volume2, VolumeX, Trophy, Sparkles, Coins, Gift, Flame, ArrowUpRight, Lock } from 'lucide-react';
 import { LuckyWheel } from './components/LuckyWheel';
 import { AdModal } from './components/AdModal';
 import { AdSettingsModal } from './components/AdSettingsModal';
 import { GithubDeployGuideModal } from './components/GithubDeployGuideModal';
+import { WithdrawalModal } from './components/WithdrawalModal';
 import { LiveWinnersTicker } from './components/LiveWinnersTicker';
-import { NotificationManager } from './components/NotificationManager';
-import { WHEEL_SEGMENTS } from './data/wheelSegments';
+import { CASH_WHEEL_SEGMENTS } from './data/wheelSegments';
 import { AdConfig } from './types';
 import { soundFx } from './utils/audio';
 
 export default function App() {
-  // App state
-  const [spinsLeft, setSpinsLeft] = useState<number>(3);
+  // Cash balance state & spin state
+  const [balance, setBalance] = useState<number>(0);
+  const [spinsLeft, setSpinsLeft] = useState<number>(50); // Starts with 50 spins as requested
   const [totalSpinAttempts, setTotalSpinAttempts] = useState<number>(0);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [currentTargetIndex, setCurrentTargetIndex] = useState<number | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   // Modals state
-  const [activeModalType, setActiveModalType] = useState<'ad_sorry' | 'extra_spins' | null>(null);
+  const [modalType, setModalType] = useState<'win_cash' | 'ad_sorry' | 'extra_spins' | null>(null);
+  const [lastWonAmount, setLastWonAmount] = useState<number>(0);
+  const [lastBonusSpins, setLastBonusSpins] = useState<number>(0);
+  const [isWithdrawalOpen, setIsWithdrawalOpen] = useState<boolean>(false);
   const [isAdSettingsOpen, setIsAdSettingsOpen] = useState<boolean>(false);
   const [isDeployGuideOpen, setIsDeployGuideOpen] = useState<boolean>(false);
 
-  // Default Monetag OnClick / Popunder Links & Scripts
-  const DEFAULT_DIRECT_LINK = '';
+  // Default Monetag configuration
   const DEFAULT_POPUNDER_SCRIPT = 'https://al5sm.com/tag.min.js';
 
-  // Monetag & Ad Configuration with localStorage support
   const [adConfig, setAdConfig] = useState<AdConfig>(() => {
     try {
       const saved = localStorage.getItem('monetag_config');
       if (saved) {
         const parsed = JSON.parse(saved);
         return {
-          directLinkUrl: parsed.directLinkUrl || '',
-          popunderScriptUrl: parsed.popunderScriptUrl || DEFAULT_POPUNDER_SCRIPT,
-          bannerScriptCode: parsed.bannerScriptCode || '',
-          autoOpenTab: parsed.autoOpenTab !== undefined ? parsed.autoOpenTab : false,
-          simulatedAdSeconds: parsed.simulatedAdSeconds || 3
+          directLinkUrl: parsed.directLinkUrl || ''
         };
       }
     } catch {
-      // Ignore error
+      // Ignore
     }
     return {
-      directLinkUrl: '',
-      popunderScriptUrl: DEFAULT_POPUNDER_SCRIPT,
-      bannerScriptCode: '',
-      autoOpenTab: false,
-      simulatedAdSeconds: 3
+      directLinkUrl: ''
     };
   });
 
@@ -58,11 +52,11 @@ export default function App() {
     try {
       localStorage.setItem('monetag_config', JSON.stringify(newConfig));
     } catch {
-      // Ignore error
+      // Ignore
     }
   };
 
-  // Check URL path or hash for secret settings route (/11111111/setting or #11111111/setting)
+  // Secret route listener (/11111111 or /setting)
   useEffect(() => {
     const checkSecretRoute = () => {
       const url = window.location.href.toLowerCase();
@@ -81,147 +75,125 @@ export default function App() {
     };
   }, []);
 
-  // Sound toggle
   const toggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
     soundFx.enabled = next;
   };
 
-  // Rigged spin logic requested by user
+  // Spin Handler: 5, 10, 20, 25, 30 tk cash prizes, bonus spins & sorry
   const handleSpinStart = () => {
     if (isSpinning || spinsLeft <= 0) return;
 
     setIsSpinning(true);
     setSpinsLeft((prev) => Math.max(0, prev - 1));
 
-    // Determine target slice based on current cycle count (totalSpinAttempts % 3)
-    const cycleStep = totalSpinAttempts % 3;
-    let targetIdx = 0;
-
-    if (cycleStep === 0) {
-      // 1st Spin in cycle: Lands on Refrigerator (index 0)
-      targetIdx = 0;
-    } else if (cycleStep === 1) {
-      // 2nd Spin in cycle: Lands on "দুঃখিত" (index 1)
-      targetIdx = 1;
-    } else {
-      // 3rd Spin in cycle: Lands on "+৩ টি স্পিন" (index 6)
-      targetIdx = 6;
-    }
+    // Array of segment indices:
+    // 0: ৳5, 1: sorry, 2: ৳10, 3: +20 spins, 4: ৳20, 5: sorry, 6: ৳25, 7: +30 spins, 8: ৳30, 9: ৳200
+    // Weighted cycle distribution so user lands on 5, 10, 20, 25, 30 cash & spin boosts frequently
+    const sequence = [0, 2, 3, 4, 1, 6, 7, 8, 5, 0, 2, 7, 4, 6, 8];
+    const targetIdx = sequence[totalSpinAttempts % sequence.length];
 
     setCurrentTargetIndex(targetIdx);
   };
 
-  // Helper to dynamically inject or refresh Monetag OnClick script AFTER each spin completes
-  const injectMonetagScript = () => {
-    const scriptUrl = adConfig.popunderScriptUrl || DEFAULT_POPUNDER_SCRIPT;
-    // Remove previous script instance if present to force fresh Monetag tag attachment
-    const existing = document.getElementById('monetag-tag-script');
-    if (existing) {
-      existing.remove();
-    }
-    const s = document.createElement('script');
-    s.id = 'monetag-tag-script';
-    s.dataset.zone = '11468256';
-    s.src = scriptUrl;
-    (document.documentElement || document.body).appendChild(s);
-  };
-
-  // Spin complete handler called when wheel animation finishes and wheel STOPS completely
+  // Spin Completion Handler
   const handleSpinComplete = () => {
     setIsSpinning(false);
-    const cycleStep = totalSpinAttempts % 3;
+    if (currentTargetIndex === null) return;
 
-    // Show appropriate result modal according to cycle
-    if (cycleStep === 0) {
-      // 1st spin: No popup modal shown per user request (ad_cancelled modal removed)
-      setActiveModalType(null);
-    } else if (cycleStep === 1) {
-      setActiveModalType('ad_sorry');
+    const landed = CASH_WHEEL_SEGMENTS[currentTargetIndex];
+
+    if (landed.type === 'cash') {
+      setBalance((prev) => prev + landed.amount);
+      setLastWonAmount(landed.amount);
+      setModalType('win_cash');
+    } else if (landed.type === 'bonus_spins') {
+      setLastBonusSpins(landed.amount);
+      setModalType('extra_spins');
     } else {
-      setActiveModalType('extra_spins');
+      setModalType('ad_sorry');
     }
 
     setTotalSpinAttempts((prev) => prev + 1);
-
-    // Load Monetag OnClick script ONLY AFTER first spin finishes!
-    injectMonetagScript();
   };
 
   const handleClaimExtraSpins = () => {
-    setSpinsLeft((prev) => prev + 3);
+    setSpinsLeft((prev) => prev + (lastBonusSpins || 20));
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-between font-sans selection:bg-amber-500 selection:text-slate-950 overflow-x-hidden">
       
-      {/* Auto Ad Notification Manager */}
-      <NotificationManager adConfig={adConfig} />
-
-      {/* Mobile-First Constrained Wrapper */}
+      {/* Mobile Wrapper */}
       <div className="w-full max-w-md mx-auto min-h-screen flex flex-col justify-between px-3 py-3 sm:px-4">
         
         {/* ================= HEADER BAR ================= */}
         <header className="flex items-center justify-between pb-2 border-b border-slate-800/80">
           
           {/* Logo Badge */}
-          <div
-            className="flex items-center gap-2 select-none"
-            title="লকি স্পিন অফার"
-          >
+          <div className="flex items-center gap-2 select-none">
             <div className="w-9 h-9 rounded-2xl bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-900/40">
               <Trophy size={20} />
             </div>
             <div>
               <h1 className="font-extrabold text-sm sm:text-base text-amber-400 leading-tight flex items-center gap-1">
-                লকি স্পিন অফার
+                মেগা ক্যাশ স্পিন
                 <Sparkles size={14} className="text-yellow-300" />
               </h1>
               <span className="text-[10px] text-slate-400 font-medium">অফিশিয়াল গিভওয়ে ২০২৬</span>
             </div>
           </div>
 
-          {/* Action Buttons (Clean UI for end users) */}
-          <div className="flex items-center gap-1.5">
-            
-            {/* Audio Toggle */}
-            <button
-              onClick={toggleSound}
-              className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-amber-400 transition-colors cursor-pointer"
-              title={soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন'}
-            >
-              {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            </button>
+          {/* Sound Toggle */}
+          <button
+            onClick={toggleSound}
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-amber-400 transition-colors cursor-pointer"
+            title={soundEnabled ? 'সাউন্ড বন্ধ করুন' : 'সাউন্ড চালু করুন'}
+          >
+            {soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </button>
 
-          </div>
         </header>
 
-        {/* ================= TOP AD BANNER SLOT (320x50 / Adsterra) ================= */}
-        <div className="my-2 w-full p-2 rounded-2xl bg-slate-900/80 border border-amber-500/20 text-center flex flex-col items-center justify-center min-h-[54px] shadow-sm">
-          {adConfig.bannerScriptCode ? (
-            <div dangerouslySetInnerHTML={{ __html: adConfig.bannerScriptCode }} />
-          ) : (
-            <div className="flex items-center justify-between w-full text-xs px-2">
-              <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-bold">SPONSOR</span>
-              <span className="text-slate-300 font-medium truncate mx-2">🔥 প্রতিদিন ফ্রি স্পিন করে ৫০০০ টাকা পর্যন্ত জিতুন!</span>
+        {/* ================= CASH BALANCE BOX (CLICKABLE WITHDRAW) ================= */}
+        <div className="my-2 w-full p-3 rounded-2xl bg-gradient-to-r from-amber-950/80 via-slate-900 to-amber-950/80 border-2 border-amber-500/50 flex items-center justify-between shadow-xl">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 animate-pulse">
+              <Coins size={24} />
             </div>
-          )}
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-amber-300 flex items-center gap-1">
+                আপনার ব্যালেন্স (Balance)
+              </span>
+              <p className="text-2xl font-black text-amber-400 leading-none">
+                ৳{balance} <span className="text-xs font-bold text-slate-300">টাকা</span>
+              </p>
+            </div>
+          </div>
+
+          {/* Withdraw Button */}
+          <button
+            onClick={() => setIsWithdrawalOpen(true)}
+            className="py-2 px-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg flex items-center gap-1 cursor-pointer active:scale-95 transition-all"
+          >
+            <span>উইথড্র</span>
+            <ArrowUpRight size={14} />
+          </button>
         </div>
 
         {/* ================= MAIN CONTENT ================= */}
         <main className="flex-1 flex flex-col items-center justify-center my-1 space-y-3">
           
-          {/* Main Headline requested by user */}
+          {/* Main Headline */}
           <div className="text-center space-y-1">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/20 via-yellow-500/20 to-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold shadow-sm animate-pulse">
               <Flame size={14} className="text-amber-400" />
-              <span>আজকের মেগা মেলা স্পিন</span>
+              <span>ডেইলি স্পিন স্পেশাল গিভওয়ে</span>
             </div>
 
-            {/* Exact headline requested by user */}
             <h2 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 via-amber-300 to-yellow-100 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] tracking-tight px-2">
-              নিচে স্পিন করে জিতুন আকর্ষণীয় পুরস্কার
+              স্পিন করে নগদ টাকা ও বোনাস স্পিন জিতুন
             </h2>
           </div>
 
@@ -233,7 +205,7 @@ export default function App() {
 
           {/* LUCKY WHEEL COMPONENT */}
           <LuckyWheel
-            segments={WHEEL_SEGMENTS}
+            segments={CASH_WHEEL_SEGMENTS}
             isSpinning={isSpinning}
             targetIndex={currentTargetIndex}
             onSpinStart={handleSpinStart}
@@ -246,13 +218,13 @@ export default function App() {
           {spinsLeft <= 0 && !isSpinning && (
             <div className="p-3 rounded-2xl bg-red-950/80 border border-red-800 text-center space-y-2 animate-bounce">
               <p className="text-xs text-red-200 font-bold">
-                আপনার স্পিন শেষ হয়ে গেছে! আবার ৩টি স্পিন পেতে নিচের বাটনে ক্লিক করুন।
+                আপনার স্পিন শেষ হয়ে গেছে! ফ্রি ২০টি স্পিন পেতে নিচের বাটনে ক্লিক করুন।
               </p>
               <button
-                onClick={() => setSpinsLeft(3)}
+                onClick={() => setSpinsLeft(20)}
                 className="py-2 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-xs shadow-lg cursor-pointer hover:scale-105 transition-transform"
               >
-                ফ্রি ৩টি স্পিন নিন (+৩)
+                ফ্রি ২০টি স্পিন নিন (+২০)
               </button>
             </div>
           )}
@@ -260,72 +232,39 @@ export default function App() {
           {/* LIVE WINNERS TICKER */}
           <LiveWinnersTicker />
 
-          {/* AVAILABLE GIFTS SHOWCASE GRID WITH ATTRACTIVE REAL IMAGES */}
+          {/* CASH PRIZES HIGHLIGHT GRID */}
           <div className="w-full mt-2 p-3.5 rounded-2xl bg-slate-900/80 border border-amber-500/30 space-y-2.5 shadow-xl">
             <div className="flex items-center justify-between text-xs text-amber-400 font-bold px-1">
               <span className="flex items-center gap-1.5">
                 <Sparkles size={14} className="text-yellow-300" />
-                আকর্ষণীয় পুরস্কারসমূহ:
+                ক্যাশ পুরস্কার ও বোনাস সমূহ:
               </span>
               <span className="text-[10px] text-emerald-400 bg-emerald-950/80 border border-emerald-500/40 px-2 py-0.5 rounded-full font-semibold">
-                ১০০% ফ্রি ডেলিভারি
+                ইনস্ট্যান্ট ক্যাশ
               </span>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 text-center text-[10px]">
-              
-              {/* Product 1: AirPods Pro */}
-              <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 transition-colors flex flex-col items-center">
-                <div className="w-12 h-12 mb-1.5 rounded-lg overflow-hidden border border-amber-500/30 bg-slate-900 shadow">
-                  <img
-                    src="https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=200&q=80"
-                    alt="AirPods Pro"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="font-bold text-slate-200 truncate w-full">AirPods Pro</span>
-                <span className="text-[9px] text-amber-400 font-semibold mt-0.5">অরিজিনাল</span>
+            <div className="grid grid-cols-5 gap-1.5 text-center text-[10px]">
+              <div className="p-2 rounded-xl bg-slate-950 border border-amber-500/30 flex flex-col items-center">
+                <span className="font-extrabold text-amber-300 text-xs">৳৫</span>
+                <span className="text-[9px] text-slate-400">ক্যাশ</span>
               </div>
-
-              {/* Product 2: Realme C75 */}
-              <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 transition-colors flex flex-col items-center">
-                <div className="w-12 h-12 mb-1.5 rounded-lg overflow-hidden border border-amber-500/30 bg-slate-900 shadow">
-                  <img
-                    src="https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=200&q=80"
-                    alt="Realme C75"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="font-bold text-slate-200 truncate w-full">Realme C75</span>
-                <span className="text-[9px] text-blue-400 font-semibold mt-0.5">স্মার্টফোন</span>
+              <div className="p-2 rounded-xl bg-slate-950 border border-amber-500/30 flex flex-col items-center">
+                <span className="font-extrabold text-amber-300 text-xs">৳১০</span>
+                <span className="text-[9px] text-slate-400">ক্যাশ</span>
               </div>
-
-              {/* Product 3: Refrigerator */}
-              <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 transition-colors flex flex-col items-center">
-                <div className="w-12 h-12 mb-1.5 rounded-lg overflow-hidden border border-amber-500/30 bg-slate-900 shadow">
-                  <img
-                    src="https://images.unsplash.com/photo-1584992236310-6edddc08acff?auto=format&fit=crop&w=200&q=80"
-                    alt="রেফ্রিজারেটর"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="font-bold text-slate-200 truncate w-full">রেফ্রিজারেটর</span>
-                <span className="text-[9px] text-red-400 font-semibold mt-0.5">ডাবল ডোর</span>
+              <div className="p-2 rounded-xl bg-slate-950 border border-amber-500/30 flex flex-col items-center">
+                <span className="font-extrabold text-amber-300 text-xs">৳২০</span>
+                <span className="text-[9px] text-slate-400">ক্যাশ</span>
               </div>
-
-              {/* Product 4: Blender */}
-              <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 transition-colors flex flex-col items-center">
-                <div className="w-12 h-12 mb-1.5 rounded-lg overflow-hidden border border-amber-500/30 bg-slate-900 shadow">
-                  <img
-                    src="https://images.unsplash.com/photo-1570222094114-d054a817e56b?auto=format&fit=crop&w=200&q=80"
-                    alt="ব্লেন্ডার"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <span className="font-bold text-slate-200 truncate w-full">ব্লেন্ডার</span>
-                <span className="text-[9px] text-purple-400 font-semibold mt-0.5">স্মার্ট ৩ ইন ১</span>
+              <div className="p-2 rounded-xl bg-slate-950 border border-amber-500/30 flex flex-col items-center">
+                <span className="font-extrabold text-amber-300 text-xs">৳২৫</span>
+                <span className="text-[9px] text-slate-400">ক্যাশ</span>
               </div>
-
+              <div className="p-2 rounded-xl bg-slate-950 border border-amber-500/30 flex flex-col items-center">
+                <span className="font-extrabold text-amber-300 text-xs">৳৩০</span>
+                <span className="text-[9px] text-slate-400">ক্যাশ</span>
+              </div>
             </div>
           </div>
 
@@ -333,32 +272,32 @@ export default function App() {
 
         {/* ================= FOOTER ================= */}
         <footer className="pt-2 pb-1 border-t border-slate-800/80 text-center space-y-1 text-[11px] text-slate-500">
-          <div className="flex items-center justify-center gap-3 text-slate-400">
-            <span className="flex items-center gap-1">
-              <ShieldCheck size={12} className="text-emerald-400" /> সিকিউর ওয়েবসাইট
-            </span>
-            <span>•</span>
-            <span>গিটহাব ফ্রী হোস্টিং</span>
-          </div>
-          <p>© 2026 লকি স্পিন কন্টেস্ট। সর্বস্বত্ব সংরক্ষিত।</p>
+          <p>© 2026 মেগা ক্যাশ স্পিন অফার। সর্বস্বত্ব সংরক্ষিত।</p>
         </footer>
 
       </div>
 
       {/* ================= MODALS ================= */}
       <AdModal
-        isOpen={activeModalType !== null}
-        type={activeModalType || 'ad_sorry'}
-        adConfig={adConfig}
-        onClose={() => setActiveModalType(null)}
+        isOpen={modalType !== null}
+        type={modalType || 'ad_sorry'}
+        amount={lastWonAmount}
+        bonusSpinsCount={lastBonusSpins}
+        onClose={() => setModalType(null)}
         onClaimExtraSpins={handleClaimExtraSpins}
+      />
+
+      <WithdrawalModal
+        isOpen={isWithdrawalOpen}
+        onClose={() => setIsWithdrawalOpen(false)}
+        balance={balance}
       />
 
       <AdSettingsModal
         isOpen={isAdSettingsOpen}
         onClose={() => setIsAdSettingsOpen(false)}
-        config={adConfig}
-        onSaveConfig={handleSaveAdConfig}
+        config={{ directLinkUrl: adConfig.directLinkUrl, bannerScriptCode: '', autoOpenTab: false, simulatedAdSeconds: 3 }}
+        onSaveConfig={(cfg) => handleSaveAdConfig({ directLinkUrl: cfg.directLinkUrl })}
         onOpenDeployGuide={() => setIsDeployGuideOpen(true)}
       />
 
